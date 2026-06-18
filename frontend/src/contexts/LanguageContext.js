@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const LanguageContext = createContext();
@@ -14,15 +14,24 @@ export const LanguageProvider = ({ children }) => {
     document.body.style.direction = dir;
   }, [language, dir]);
 
-  const changeLanguage = (newLang) => {
+  const changeLanguage = useCallback((newLang) => {
     setLanguage(newLang);
     setDir(newLang === 'ar' ? 'rtl' : 'ltr');
     i18n.changeLanguage(newLang);
     localStorage.setItem('language', newLang);
-  };
+  }, [i18n]);
+
+  const isRTL = dir === 'rtl';
+
+  const contextValue = useMemo(() => ({
+    language,
+    dir,
+    changeLanguage,
+    isRTL
+  }), [language, dir, changeLanguage, isRTL]);
 
   return (
-    <LanguageContext.Provider value={{ language, dir, changeLanguage, isRTL: dir === 'rtl' }}>
+    <LanguageContext.Provider value={contextValue}>
       {children}
     </LanguageContext.Provider>
   );

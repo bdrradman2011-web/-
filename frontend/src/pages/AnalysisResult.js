@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
@@ -16,11 +16,7 @@ const AnalysisResult = () => {
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadAnalysis();
-  }, [id]);
-
-  const loadAnalysis = async () => {
+  const loadAnalysis = useCallback(async () => {
     try {
       const response = await axios.get(`${API}/analysis/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -32,7 +28,11 @@ const AnalysisResult = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, token, navigate]);
+
+  useEffect(() => {
+    loadAnalysis();
+  }, [loadAnalysis]);
 
   const toggleFavorite = async () => {
     try {
@@ -125,8 +125,8 @@ const AnalysisResult = () => {
               {t('analysis.pros')}
             </h3>
             <ul className="space-y-2">
-              {analysis.pros.map((pro, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-[#A1A1AA]">
+              {analysis.pros.map((pro) => (
+                <li key={`pro-${pro.substring(0, 50)}`} className="flex items-start gap-2 text-[#A1A1AA]">
                   <span className="text-[#22C55E] mt-1">•</span>
                   <span>{pro}</span>
                 </li>
@@ -140,8 +140,8 @@ const AnalysisResult = () => {
               {t('analysis.cons')}
             </h3>
             <ul className="space-y-2">
-              {analysis.cons.map((con, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-[#A1A1AA]">
+              {analysis.cons.map((con) => (
+                <li key={`con-${con.substring(0, 50)}`} className="flex items-start gap-2 text-[#A1A1AA]">
                   <span className="text-[#EF4444] mt-1">•</span>
                   <span>{con}</span>
                 </li>
@@ -153,8 +153,8 @@ const AnalysisResult = () => {
         <div className="card-luxury mb-8">
           <h3 className="text-xl font-medium mb-4">{t('analysis.useCases')}</h3>
           <ul className="space-y-2">
-            {analysis.use_cases.map((useCase, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-[#A1A1AA]">
+            {analysis.use_cases.map((useCase) => (
+              <li key={`usecase-${useCase.substring(0, 50)}`} className="flex items-start gap-2 text-[#A1A1AA]">
                 <span className="text-[#D4AF37] mt-1">•</span>
                 <span>{useCase}</span>
               </li>
@@ -178,8 +178,8 @@ const AnalysisResult = () => {
           <div className="card-luxury mb-8">
             <h3 className="text-xl font-medium mb-4">{t('analysis.alternatives')}</h3>
             <div className="space-y-4">
-              {analysis.alternatives.map((alt, idx) => (
-                <div key={idx} className="bg-[#050505] rounded-xl p-4">
+              {analysis.alternatives.map((alt) => (
+                <div key={`alt-${alt.name}`} className="bg-[#050505] rounded-xl p-4">
                   <h4 className="font-medium mb-2">{alt.name}</h4>
                   <p className="text-sm text-[#A1A1AA]">{alt.reason}</p>
                 </div>

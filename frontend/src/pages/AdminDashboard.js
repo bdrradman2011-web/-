@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Shield, Users, Sparkles, Crown } from 'lucide-react';
 import axios from 'axios';
@@ -10,11 +10,7 @@ const AdminDashboard = () => {
   const [analytics, setAnalytics] = useState(null);
   const [users, setUsers] = useState([]);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const headers = { Authorization: `Bearer ${token}` };
       const [analyticsRes, usersRes] = await Promise.all([
@@ -27,7 +23,11 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error('Failed to load admin data:', error);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   return (
     <div className="min-h-screen bg-[#050505]">

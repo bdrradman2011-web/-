@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { CheckCircle } from 'lucide-react';
@@ -12,13 +12,7 @@ const SubscriptionSuccess = () => {
   const { token } = useAuth();
   const sessionId = searchParams.get('session_id');
 
-  useEffect(() => {
-    if (sessionId) {
-      checkStatus();
-    }
-  }, [sessionId]);
-
-  const checkStatus = async () => {
+  const checkStatus = useCallback(async () => {
     try {
       await axios.get(`${API}/subscription/checkout-status/${sessionId}`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -26,7 +20,13 @@ const SubscriptionSuccess = () => {
     } catch (error) {
       console.error('Status check failed:', error);
     }
-  };
+  }, [sessionId, token]);
+
+  useEffect(() => {
+    if (sessionId) {
+      checkStatus();
+    }
+  }, [sessionId, checkStatus]);
 
   return (
     <div className="min-h-screen bg-[#050505] flex items-center justify-center px-6">
