@@ -11,25 +11,25 @@ from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone, timedelta
-import jwt
-from passlib.context import CryptContext
 import json
-import base64
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from database import get_db, init_db, engine
 from models import User, ProductAnalysis, Favorite, UsageTracking, PaymentTransaction
+from auth_helper import get_user_from_token, extract_user_id, is_supabase_configured
+from server_auth import (
+    get_current_user_from_db,
+    create_user_profile as create_profile_handler,
+    get_user_profile as get_profile_handler,
+    UserProfileCreate,
+    UserResponse
+)
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-JWT_SECRET = os.environ.get('JWT_SECRET', 'your-secret-key-change-in-production')
-JWT_ALGORITHM = os.environ.get('JWT_ALGORITHM', 'HS256')
-JWT_EXPIRATION_HOURS = int(os.environ.get('JWT_EXPIRATION_HOURS', '168'))
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 
@@ -37,25 +37,6 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # ===== Pydantic Models =====
-
-class UserRegister(BaseModel):
-    email: EmailStr
-    password: str
-    full_name: Optional[str] = None
-    language: str = 'en'
-
-class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
-
-class UserResponse(BaseModel):
-    id: str
-    email: str
-    full_name: Optional[str]
-    language: str
-    is_admin: bool
-    subscription_type: str
-    created_at: datetime
 
 class AnalysisRequest(BaseModel):
     product_name: Optional[str] = None
@@ -94,37 +75,6 @@ class CheckoutRequest(BaseModel):
     origin_url: str
 
 # ===== Helper Functions =====
-
-def create_access_token(data: dict):
-    to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
-
-def verify_token(token: str):
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return payload
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token has expired")
-    except jwt.JWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
-async def get_current_user(authorization: Optional[str] = Header(None), db: AsyncSession = Depends(get_db)):
-    if not authorization or not authorization.startswith('Bearer '):
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    
-    token = authorization.replace('Bearer ', '')
-    payload = verify_token(token)
-    user_id = payload.get('sub')
-    
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    
-    return user
 
 async def check_usage_limit(user: User, db: AsyncSession):
     if user.subscription_type == 'premium':
@@ -258,79 +208,26 @@ Scoring guidelines:
 
 # ===== Auth Endpoints =====
 
-@api_router.post("/auth/register", response_model=dict)
-async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(User).where(User.email == data.email))
-    if result.scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="Email already registered")
-    
-    hashed_password = pwd_context.hash(data.password)
-    user = User(
-        email=data.email,
-        password_hash=hashed_password,
-        full_name=data.full_name,
-        language=data.language,
-        subscription_type='free'
-    )
-    
-    db.add(user)
-    await db.commit()
-    await db.refresh(user)
-    
-    token = create_access_token({"sub": user.id})
-    
-    return {
-        "token": token,
-        "user": {
-            "id": user.id,
-            "email": user.email,
-            "full_name": user.full_name,
-            "language": user.language,
-            "subscription_type": user.subscription_type,
-            "is_admin": user.is_admin
-        }
-    }
-
-@api_router.post("/auth/login", response_model=dict)
-async def login(data: UserLogin, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(User).where(User.email == data.email))
-    user = result.scalar_one_or_none()
-    
-    if not user or not pwd_context.verify(data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    
-    token = create_access_token({"sub": user.id})
-    
-    return {
-        "token": token,
-        "user": {
-            "id": user.id,
-            "email": user.email,
-            "full_name": user.full_name,
-            "language": user.language,
-            "subscription_type": user.subscription_type,
-            "is_admin": user.is_admin
-        }
-    }
+@api_router.post("/auth/create-profile", response_model=UserResponse)
+async def create_profile(
+    data: UserProfileCreate,
+    token_payload: dict = Depends(get_user_from_token),
+    db: AsyncSession = Depends(get_db)
+):
+    """Create user profile after Supabase signup"""
+    return await create_profile_handler(data, token_payload, db)
 
 @api_router.get("/auth/profile", response_model=UserResponse)
-async def get_profile(user: User = Depends(get_current_user)):
-    return UserResponse(
-        id=user.id,
-        email=user.email,
-        full_name=user.full_name,
-        language=user.language,
-        is_admin=user.is_admin,
-        subscription_type=user.subscription_type,
-        created_at=user.created_at
-    )
+async def get_profile(user: User = Depends(get_current_user_from_db)):
+    """Get current user profile"""
+    return await get_profile_handler(user)
 
 # ===== Analysis Endpoints =====
 
 @api_router.post("/analysis/create", response_model=AnalysisResponse)
 async def create_analysis(
     data: AnalysisRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     can_analyze = await check_usage_limit(user, db)
@@ -400,7 +297,7 @@ async def create_analysis(
 
 @api_router.get("/analysis/history", response_model=List[AnalysisResponse])
 async def get_history(
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
@@ -442,7 +339,7 @@ async def get_history(
 @api_router.get("/analysis/{analysis_id}", response_model=AnalysisResponse)
 async def get_analysis(
     analysis_id: str,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
@@ -487,7 +384,7 @@ async def get_analysis(
 @api_router.post("/favorites/add/{analysis_id}")
 async def add_favorite(
     analysis_id: str,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
@@ -507,7 +404,7 @@ async def add_favorite(
 @api_router.delete("/favorites/remove/{analysis_id}")
 async def remove_favorite(
     analysis_id: str,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
@@ -527,7 +424,7 @@ async def remove_favorite(
 
 @api_router.get("/favorites/list", response_model=List[AnalysisResponse])
 async def list_favorites(
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
@@ -565,7 +462,7 @@ async def list_favorites(
 
 @api_router.get("/subscription/status", response_model=SubscriptionStatus)
 async def subscription_status(
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     if user.subscription_type == 'premium':
@@ -596,7 +493,7 @@ async def subscription_status(
 @api_router.post("/subscription/checkout")
 async def create_checkout(
     request: CheckoutRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     try:
@@ -653,7 +550,7 @@ async def create_checkout(
 @api_router.get("/subscription/checkout-status/{session_id}")
 async def checkout_status(
     session_id: str,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     try:
@@ -721,7 +618,7 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
 
 @api_router.get("/admin/users")
 async def admin_get_users(
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     if not user.is_admin:
@@ -744,7 +641,7 @@ async def admin_get_users(
 
 @api_router.get("/admin/analytics")
 async def admin_analytics(
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user_from_db),
     db: AsyncSession = Depends(get_db)
 ):
     if not user.is_admin:
@@ -772,9 +669,11 @@ async def root():
 @api_router.get("/health")
 async def health():
     db_status = "connected" if engine else "not_configured"
+    auth_status = "configured" if is_supabase_configured() else "not_configured"
     return {
         "status": "healthy",
         "database": db_status,
+        "auth": auth_status,
         "ai": "ready" if EMERGENT_LLM_KEY else "not_configured"
     }
 
