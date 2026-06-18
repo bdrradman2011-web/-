@@ -1,0 +1,121 @@
+{
+  "theme": "dark",
+  "archetype": "5 (Luxury)",
+  "emotions": ["Premium", "Trustworthy", "Sophisticated", "Authoritative", "Modern"],
+  "colors": {
+    "background": "#050505",
+    "surface": "#0A0A0A",
+    "surface_hover": "#141414",
+    "surface_glass": "rgba(5, 5, 5, 0.7)",
+    "primary": "#D4AF37",
+    "primary_hover": "#B58E29",
+    "primary_glow": "rgba(212, 175, 55, 0.15)",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#A1A1AA",
+    "text_tertiary": "#71717A",
+    "border": "#27272A",
+    "border_light": "rgba(255, 255, 255, 0.08)",
+    "success": "#22C55E",
+    "warning": "#EAB308",
+    "error": "#EF4444",
+    "gold_gradient": "linear-gradient(135deg, #F3E2B3 0%, #D4AF37 50%, #8A6D1C 100%)"
+  },
+  "typography": {
+    "font_families": {
+      "heading_en": "'Outfit', sans-serif",
+      "body_en": "'Plus Jakarta Sans', sans-serif",
+      "heading_ar": "'Cairo', sans-serif",
+      "body_ar": "'Tajawal', sans-serif",
+      "mono": "'JetBrains Mono', monospace"
+    },
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-light",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-light",
+      "h3": "text-xl sm:text-2xl tracking-tight font-medium",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm text-secondary",
+      "label": "text-xs uppercase tracking-[0.2em]"
+    }
+  },
+  "layout": {
+    "spacing": "Generous. Use p-6, p-8, p-12 for containers.",
+    "grid_system": {
+      "marketing": "grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-8 to gap-12. Asymmetrical bento grid.",
+      "dashboard": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6. Control room bento style."
+    },
+    "borders_and_radius": {
+      "radius": "rounded-2xl for main cards, rounded-xl for inner elements. Nested radii strictly enforced.",
+      "borders": "1px solid border-white/10. Avoid heavy shadows. Use 1px inner stroke for glass elements."
+    }
+  },
+  "surfaces_and_effects": {
+    "header": "Crystal Glass: bg-black/60, backdrop-blur-2xl, border-b border-white/10, backdrop-saturate-150.",
+    "cards": "Flat Solid: bg-[#0A0A0A] border border-white/10. On hover: slight lift (-translate-y-1) and subtle gold shadow shadow-[0_8px_32px_rgba(212,175,55,0.05)].",
+    "buttons_primary": "bg-primary text-black font-semibold hover:bg-primary_hover transition-colors",
+    "buttons_secondary": "bg-transparent border border-white/20 text-white hover:bg-white/5 transition-colors"
+  },
+  "icons": {
+    "library": "@phosphor-icons/react",
+    "style": "Duotone or Thin. Use stroke width 1.5 for elegance.",
+    "installation": "yarn add @phosphor-icons/react"
+  },
+  "components": {
+    "marketing_pages": "Pure HTML + Tailwind. Overlapping sections, bento grid layout. Dark background with gold text accents.",
+    "dashboard_pages": "Customized Shadcn UI. Dark mode optimized. Density: medium. High contrast text.",
+    "interactive_elements": "Shadcn components heavily customized to match the black and gold luxury aesthetic (bg-[#0A0A0A], gold accents).",
+    "forms": "Inputs: bg-[#050505] border-white/10 focus:border-primary focus:ring-1 focus:ring-primary. Text: white."
+  },
+  "accessibility": {
+    "contrast": "Ensure all text meets minimum 4.5:1 ratio against backgrounds. Use text-shadow if placed over images.",
+    "hover_states": "Always explicitly define hover text colors (e.g., hover:text-white).",
+    "focus": "focus:ring-2 focus:ring-primary focus:outline-none focus:ring-offset-2 focus:ring-offset-black",
+    "rtl_support": "Implement standard RTL logical properties (ps-, pe-, ms-, me-, text-start, text-end). Use dir='rtl' on html when Arabic is selected."
+  },
+  "animations": {
+    "library": "framer-motion",
+    "transitions": "Smooth and slow. transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+    "hover": "Subtle scale up (scale-105) for images, translateY(-4px) for cards.",
+    "page_load": "Fade in and slight stagger upwards."
+  },
+  "image_urls": [
+    {
+      "url": "https://images.unsplash.com/photo-1741356474357-72188f76e801?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwyfHxibGFjayUyMGdvbGQlMjBwcmVtaXVtJTIwYWJzdHJhY3QlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc4MTgyMDA3NXww&ixlib=rb-4.1.0&q=85",
+      "category": "hero_background",
+      "description": "Golden light streaks against a black background. Use for hero sections with low opacity overlay."
+    },
+    {
+      "url": "https://images.pexels.com/photos/31622917/pexels-photo-31622917.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "category": "brand_logo_placeholder",
+      "description": "Intricate gold abstract sculpture. Use as a placeholder for the Smart Deal AI brand mark."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1776095789232-b5bfc0328618?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTV8MHwxfHNlYXJjaHwyfHxsdXh1cnklMjB0ZWNoJTIwc21hcnRwaG9uZSUyMGVjb21tZXJjZXxlbnwwfHx8fDE3ODE4MjAwNzV8MA&ixlib=rb-4.1.0&q=85",
+      "category": "product_showcase_1",
+      "description": "Blackberry porsche design smartphone. Use for product analysis example card."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1554301840-913d3250f757?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTV8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjB0ZWNoJTIwc21hcnRwaG9uZSUyMGVjb21tZXJjZXxlbnwwfHx8fDE3ODE4MjAwNzV8MA&ixlib=rb-4.1.0&q=85",
+      "category": "product_showcase_2",
+      "description": "Gold iPhone and analog watch. Use for product comparison showcase."
+    },
+    {
+      "url": "https://images.pexels.com/photos/36172126/pexels-photo-36172126.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "category": "premium_box",
+      "description": "Sophisticated black box with gold text. Use for the Premium Subscription tier visual."
+    }
+  ],
+  "testing": {
+    "attributes": "All interactive elements MUST include data-testid. Format: kebab-case, role-based."
+  },
+  "instructions_to_main_agent": [
+    "Ensure dark mode is forced or set as default.",
+    "Implement language toggler and adapt document dir property for RTL (Arabic).",
+    "Use standard logical CSS properties (e.g. ps-4, ms-auto, text-start) for seamless RTL support.",
+    "Build the dashboard using Shadcn UI but aggressively restyle it to match the #0A0A0A background and 1px border-white/10 aesthetic. Remove default Vercel/Stripe shadows.",
+    "Use Phosphor icons for a more premium look, overriding the default lucide-react where possible.",
+    "For the trust score (0-100) and product rating (0-10), use high-contrast metallic gold accents for the progress bars or radial charts.",
+    "Implement smooth scrolling using Lenis if it's a marketing page.",
+    "Ensure all images have dark gradient overlays if text is placed on top."
+  ]
+}
