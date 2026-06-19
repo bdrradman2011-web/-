@@ -120,7 +120,7 @@ export const AuthProvider = ({ children }) => {
   // Sign up with email and password
   const register = useCallback(async (email, password, fullName, language) => {
     if (!isConfigured) {
-      throw new Error('Supabase is not configured. Please add your Supabase credentials to environment variables.');
+      throw new Error('⚠️ Supabase Not Configured\n\nPlease add your Supabase credentials:\n1. Go to https://supabase.com/dashboard\n2. Get Project URL and anon key\n3. Update environment variables\n4. See /app/SUPABASE_AUTH_SETUP.md for details');
     }
 
     try {
@@ -137,7 +137,18 @@ export const AuthProvider = ({ children }) => {
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        // Provide specific error messages
+        if (error.message.includes('already registered')) {
+          throw new Error('This email is already registered. Please login instead.');
+        } else if (error.message.includes('invalid')) {
+          throw new Error('Invalid email or password format. Password must be at least 6 characters.');
+        } else if (error.message.includes('rate limit')) {
+          throw new Error('Too many attempts. Please try again in a few minutes.');
+        } else {
+          throw new Error(`Registration failed: ${error.message}`);
+        }
+      }
 
       if (data.user && data.session) {
         // Create user profile in backend
@@ -145,7 +156,7 @@ export const AuthProvider = ({ children }) => {
         return data.user;
       } else if (data.user && !data.session) {
         // Email confirmation required
-        throw new Error('Please check your email to confirm your account.');
+        throw new Error('✅ Account created! Please check your email to confirm your account before logging in.');
       }
 
       return data.user;
@@ -158,7 +169,7 @@ export const AuthProvider = ({ children }) => {
   // Sign in with email and password
   const login = useCallback(async (email, password) => {
     if (!isConfigured) {
-      throw new Error('Supabase is not configured. Please add your Supabase credentials to environment variables.');
+      throw new Error('⚠️ Supabase Not Configured\n\nPlease add your Supabase credentials:\n1. Go to https://supabase.com/dashboard\n2. Get Project URL and anon key\n3. Update environment variables\n4. See /app/SUPABASE_AUTH_SETUP.md for details');
     }
 
     try {
@@ -167,7 +178,20 @@ export const AuthProvider = ({ children }) => {
         password
       });
 
-      if (error) throw error;
+      if (error) {
+        // Provide specific error messages
+        if (error.message.includes('Invalid login credentials')) {
+          throw new Error('Invalid email or password. Please check your credentials and try again.');
+        } else if (error.message.includes('Email not confirmed')) {
+          throw new Error('Please confirm your email address before logging in. Check your inbox for the confirmation link.');
+        } else if (error.message.includes('rate limit')) {
+          throw new Error('Too many login attempts. Please wait a few minutes and try again.');
+        } else if (error.message.includes('User not found')) {
+          throw new Error('No account found with this email. Please sign up first.');
+        } else {
+          throw new Error(`Login failed: ${error.message}`);
+        }
+      }
 
       if (data.session) {
         setSession(data.session);

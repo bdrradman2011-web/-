@@ -3,13 +3,13 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Shield, Globe } from 'lucide-react';
+import { Shield, Globe, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Login = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { login } = useAuth();
+  const { login, isConfigured } = useAuth();
   const { language, changeLanguage } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -26,7 +26,8 @@ const Login = () => {
       toast.success('Login successful!');
       navigate('/dashboard');
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Login failed. Please check your credentials.');
+      // Show the actual error message from auth
+      toast.error(error.message || 'Login failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -51,6 +52,21 @@ const Login = () => {
 
       {/* Login Form */}
       <div className="w-full max-w-md relative z-10">
+        {/* Configuration Warning */}
+        {!isConfigured && (
+          <div className="mb-6 bg-[#EAB308]/10 border border-[#EAB308]/30 rounded-xl p-4" data-testid="config-warning">
+            <div className="flex items-start gap-3">
+              <AlertCircle size={20} className="text-[#EAB308] mt-0.5 flex-shrink-0" />
+              <div className="text-sm">
+                <p className="text-[#EAB308] font-medium mb-1">Supabase Not Configured</p>
+                <p className="text-[#A1A1AA] text-xs">
+                  Authentication requires Supabase credentials. Please see <code className="text-[#D4AF37]">/app/SUPABASE_AUTH_SETUP.md</code> for setup instructions.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-4">
             <Shield size={40} className="text-[#D4AF37]" />
