@@ -28,7 +28,6 @@ export const AuthProvider = ({ children }) => {
       const { data: { session: currentSession }, error } = await supabase.auth.getSession();
       
       if (error) {
-        console.error('Error loading session:', error);
         setSession(null);
         setUser(null);
       } else if (currentSession) {
@@ -36,7 +35,7 @@ export const AuthProvider = ({ children }) => {
         await loadUserProfile(currentSession.user.id);
       }
     } catch (error) {
-      console.error('Error in loadSession:', error);
+      // Session loading failed
     } finally {
       setLoading(false);
     }
@@ -56,7 +55,6 @@ export const AuthProvider = ({ children }) => {
 
       setUser(response.data);
     } catch (error) {
-      console.error('Error loading user profile:', error);
       // If profile doesn't exist, create it
       if (error.response?.status === 404) {
         await createUserProfile(userId);
@@ -86,7 +84,7 @@ export const AuthProvider = ({ children }) => {
 
       setUser(response.data);
     } catch (error) {
-      console.error('Error creating user profile:', error);
+      // Profile creation failed - will retry on next request
     }
   }, []);
 
@@ -97,8 +95,6 @@ export const AuthProvider = ({ children }) => {
     loadSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
-      console.log('Auth state changed:', event);
-
       if (event === 'SIGNED_IN' && currentSession) {
         setSession(currentSession);
         await loadUserProfile(currentSession.user.id);
@@ -119,18 +115,11 @@ export const AuthProvider = ({ children }) => {
 
   // Sign up with email and password
   const register = useCallback(async (email, password, fullName, language) => {
-    console.log('[AuthContext] Register called');
-    console.log('[AuthContext] isConfigured:', isConfigured);
-    console.log('[AuthContext] REACT_APP_SUPABASE_URL:', process.env.REACT_APP_SUPABASE_URL);
-    
     if (!isConfigured) {
-      console.error('[AuthContext] Supabase not configured - throwing error');
       throw new Error('⚠️ Supabase Not Configured\n\nPlease add your Supabase credentials:\n1. Go to https://supabase.com/dashboard\n2. Get Project URL and anon key\n3. Update environment variables\n4. See /app/SUPABASE_AUTH_SETUP.md for details');
     }
 
     try {
-      console.log('[AuthContext] Calling Supabase signUp...');
-      // Sign up with Supabase Auth
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -143,10 +132,7 @@ export const AuthProvider = ({ children }) => {
         }
       });
 
-      console.log('[AuthContext] Supabase response:', { data, error });
-
       if (error) {
-        console.error('[AuthContext] Supabase error:', error);
         // Provide specific error messages
         if (error.message.includes('already registered')) {
           throw new Error('This email is already registered. Please login instead.');
@@ -170,7 +156,6 @@ export const AuthProvider = ({ children }) => {
 
       return data.user;
     } catch (error) {
-      console.error('Registration error:', error);
       throw error;
     }
   }, [isConfigured, createUserProfile]);
@@ -209,7 +194,6 @@ export const AuthProvider = ({ children }) => {
 
       return data.user;
     } catch (error) {
-      console.error('Login error:', error);
       throw error;
     }
   }, [isConfigured, loadUserProfile]);
@@ -223,7 +207,7 @@ export const AuthProvider = ({ children }) => {
       setSession(null);
       setUser(null);
     } catch (error) {
-      console.error('Logout error:', error);
+      // Logout failed silently
     }
   }, [isConfigured]);
 

@@ -21,7 +21,7 @@ const AdminDashboard = () => {
       setAnalytics(analyticsRes.data);
       setUsers(usersRes.data);
     } catch (error) {
-      console.error('Failed to load admin data:', error);
+      // Silent fail - admin dashboard will show empty data
     }
   }, [token]);
 

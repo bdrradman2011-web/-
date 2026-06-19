@@ -29,7 +29,6 @@ export const getCurrentSession = async () => {
     if (error) throw error;
     return session;
   } catch (error) {
-    console.error('Error getting session:', error);
     return null;
   }
 };
@@ -41,7 +40,6 @@ export const getCurrentUser = async () => {
     if (error) throw error;
     return user;
   } catch (error) {
-    console.error('Error getting user:', error);
     return null;
   }
 };
