@@ -22,11 +22,19 @@ const Register = () => {
     e.preventDefault();
     setLoading(true);
 
+    console.log('[Register] Starting registration...');
+    console.log('[Register] isConfigured:', isConfigured);
+    console.log('[Register] Email:', formData.email);
+
     try {
       await register(formData.email, formData.password, formData.fullName, language);
+      console.log('[Register] Registration successful!');
       toast.success('Account created successfully!');
       navigate('/dashboard');
     } catch (error) {
+      console.error('[Register] Registration failed:', error);
+      console.error('[Register] Error message:', error.message);
+      console.error('[Register] Full error:', JSON.stringify(error, null, 2));
       // Show the actual error message from auth
       toast.error(error.message || 'Registration failed. Please try again.');
     } finally {

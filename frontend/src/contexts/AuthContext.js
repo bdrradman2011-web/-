@@ -119,11 +119,17 @@ export const AuthProvider = ({ children }) => {
 
   // Sign up with email and password
   const register = useCallback(async (email, password, fullName, language) => {
+    console.log('[AuthContext] Register called');
+    console.log('[AuthContext] isConfigured:', isConfigured);
+    console.log('[AuthContext] REACT_APP_SUPABASE_URL:', process.env.REACT_APP_SUPABASE_URL);
+    
     if (!isConfigured) {
+      console.error('[AuthContext] Supabase not configured - throwing error');
       throw new Error('⚠️ Supabase Not Configured\n\nPlease add your Supabase credentials:\n1. Go to https://supabase.com/dashboard\n2. Get Project URL and anon key\n3. Update environment variables\n4. See /app/SUPABASE_AUTH_SETUP.md for details');
     }
 
     try {
+      console.log('[AuthContext] Calling Supabase signUp...');
       // Sign up with Supabase Auth
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -137,7 +143,10 @@ export const AuthProvider = ({ children }) => {
         }
       });
 
+      console.log('[AuthContext] Supabase response:', { data, error });
+
       if (error) {
+        console.error('[AuthContext] Supabase error:', error);
         // Provide specific error messages
         if (error.message.includes('already registered')) {
           throw new Error('This email is already registered. Please login instead.');
