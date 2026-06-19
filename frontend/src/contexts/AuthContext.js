@@ -115,8 +115,26 @@ export const AuthProvider = ({ children }) => {
 
   // Sign up with email and password
   const register = useCallback(async (email, password, fullName, language) => {
+    // Check configuration
     if (!isConfigured) {
-      throw new Error('⚠️ Supabase Not Configured\n\nPlease add your Supabase credentials:\n1. Go to https://supabase.com/dashboard\n2. Get Project URL and anon key\n3. Update environment variables\n4. See /app/SUPABASE_AUTH_SETUP.md for details');
+      // Show configuration error with actual env values for debugging
+      const debugInfo = `
+⚠️ Supabase Not Configured
+
+Current Values:
+- SUPABASE_URL: ${process.env.REACT_APP_SUPABASE_URL || 'undefined'}
+- ANON_KEY: ${process.env.REACT_APP_SUPABASE_ANON_KEY ? 'Set (length: ' + process.env.REACT_APP_SUPABASE_ANON_KEY.length + ')' : 'undefined'}
+
+To fix:
+1. Go to https://supabase.com/dashboard
+2. Get your Project URL and anon key
+3. Update /app/frontend/.env:
+   REACT_APP_SUPABASE_URL=https://your-project.supabase.co
+   REACT_APP_SUPABASE_ANON_KEY=eyJhbGciOiJI...your-key
+4. Restart: sudo supervisorctl restart frontend
+      `.trim();
+      
+      throw new Error(debugInfo);
     }
 
     try {
