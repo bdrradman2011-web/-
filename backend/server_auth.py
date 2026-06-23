@@ -1,16 +1,15 @@
 """
-Authentication endpoints for Supabase Auth integration
+Authentication endpoints for Supabase Auth - Client-Side Only
+Uses in-memory storage, no database required
 """
 from fastapi import Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, Dict
 from datetime import datetime, timezone
-
-from database import get_db
-from models import User
 from auth_helper import get_user_from_token, extract_user_id
+
+# In-memory user store (for demo - replace with Redis/database in production)
+user_profiles: Dict[str, dict] = {}
 
 class UserProfileCreate(BaseModel):
     id: str
@@ -27,89 +26,72 @@ class UserResponse(BaseModel):
     subscription_type: str
     created_at: datetime
 
-async def get_current_user_from_db(
-    token_payload: dict = Depends(get_user_from_token),
-    db: AsyncSession = Depends(get_db)
-) -> User:
+async def get_current_user_from_store(
+    user_data: dict = Depends(get_user_from_token)
+) -> dict:
     """
-    Get current user from database using Supabase token
-    Creates user profile if it doesn't exist
+    Get current user from Supabase data
+    Creates profile in memory if needed
     """
-    user_id = extract_user_id(token_payload)
+    user_id = extract_user_id(user_data)
     
-    # Try to get user from database
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
+    # Get or create user profile
+    if user_id not in user_profiles:
+        user_profiles[user_id] = {
+            'id': user_id,
+            'email': user_data.get('email', ''),
+            'full_name': user_data.get('user_metadata', {}).get('full_name'),
+            'language': user_data.get('user_metadata', {}).get('language', 'en'),
+            'is_admin': False,
+            'subscription_type': 'free',
+            'created_at': datetime.now(timezone.utc),
+            'analyses_count': 0,
+            'analyses_today': 0
+        }
     
-    if not user:
-        # Create user profile if it doesn't exist
-        user = User(
-            id=user_id,
-            email=token_payload.get('email'),
-            password_hash='',  # Not needed with Supabase Auth
-            language='en',
-            subscription_type='free'
-        )
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
-    
-    return user
+    return user_profiles[user_id]
 
 async def create_user_profile(
     data: UserProfileCreate,
-    token_payload: dict = Depends(get_user_from_token),
-    db: AsyncSession = Depends(get_db)
+    user_data: dict = Depends(get_user_from_token)
 ) -> UserResponse:
-    """Create or update user profile after Supabase signup"""
-    user_id = extract_user_id(token_payload)
+    """Create or update user profile"""
+    user_id = extract_user_id(user_data)
     
-    # Check if user already exists
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
+    profile = {
+        'id': user_id,
+        'email': data.email,
+        'full_name': data.full_name,
+        'language': data.language,
+        'is_admin': False,
+        'subscription_type': 'free',
+        'created_at': datetime.now(timezone.utc),
+        'analyses_count': 0,
+        'analyses_today': 0
+    }
     
-    if user:
-        # Update existing user
-        user.email = data.email
-        user.language = data.language
-        if data.full_name:
-            user.full_name = data.full_name
-    else:
-        # Create new user
-        user = User(
-            id=data.id,
-            email=data.email,
-            full_name=data.full_name,
-            language=data.language,
-            password_hash='',  # Not needed with Supabase Auth
-            subscription_type='free',
-            is_admin=False
-        )
-        db.add(user)
-    
-    await db.commit()
-    await db.refresh(user)
+    user_profiles[user_id] = profile
     
     return UserResponse(
-        id=user.id,
-        email=user.email,
-        full_name=user.full_name,
-        language=user.language,
-        is_admin=user.is_admin,
-        subscription_type=user.subscription_type,
-        created_at=user.created_at
+        id=profile['id'],
+        email=profile['email'],
+        full_name=profile['full_name'],
+        language=profile['language'],
+        is_admin=profile['is_admin'],
+        subscription_type=profile['subscription_type'],
+        created_at=profile['created_at']
     )
 
 async def get_user_profile(
-    user: User = Depends(get_current_user_from_db)
+    profile: dict = Depends(get_current_user_from_store)
 ) -> UserResponse:
     """Get current user profile"""
     return UserResponse(
-        id=user.id,
-        email=user.email,
-        full_name=user.full_name,
-        language=user.language,
-        is_admin=user.is_admin,
-        subscription_type=user.subscription_type,
-        created_at=user.created_at
+        id=profile['id'],
+        email=profile['email'],
+        full_name=profile['full_name'],
+        language=profile['language'],
+        is_admin=profile['is_admin'],
+        subscription_type=profile['subscription_type'],
+        created_at=profile['created_at']
     )

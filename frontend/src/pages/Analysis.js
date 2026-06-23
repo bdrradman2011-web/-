@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
-import { Shield, Sparkles, Image, Link2 } from 'lucide-react';
+import { Shield, Sparkles, Link2 } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 
@@ -12,7 +12,9 @@ const Analysis = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { token, user } = useAuth();
+
   const [loading, setLoading] = useState(false);
+
   const [formData, setFormData] = useState({
     product_name: '',
     product_link: '',
@@ -22,7 +24,7 @@ const Analysis = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!formData.product_name && !formData.product_link) {
       toast.error('Please enter product name or link');
       return;
@@ -35,17 +37,25 @@ const Analysis = () => {
         `${API}/analysis/create`,
         {
           ...formData,
-          language: user.language || 'en'
+          language:
+            user?.language ||
+            localStorage.getItem('language') ||
+            'en'
         },
         {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
       );
 
       toast.success('Analysis complete!');
       navigate(`/analysis/${response.data.id}`);
     } catch (error) {
-      const message = error.response?.data?.detail || 'Analysis failed';
+      const message =
+        error.response?.data?.detail ||
+        'Analysis failed';
+
       toast.error(message);
     } finally {
       setLoading(false);
@@ -58,28 +68,44 @@ const Analysis = () => {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center gap-3">
             <Shield size={32} className="text-[#D4AF37]" />
-            <span className="text-2xl font-light">Smart Deal AI</span>
+            <span className="text-2xl font-light">
+              Smart Deal AI
+            </span>
           </div>
         </div>
       </nav>
 
       <main className="max-w-3xl mx-auto px-6 py-12">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-light mb-4">{t('analysis.title')}</h1>
-          <p className="text-[#A1A1AA]">{t('hero.subtitle')}</p>
+          <h1 className="text-4xl font-light mb-4">
+            {t('analysis.title')}
+          </h1>
+          <p className="text-[#A1A1AA]">
+            {t('hero.subtitle')}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="card-luxury space-y-6" data-testid="analysis-form">
+        <form
+          onSubmit={handleSubmit}
+          className="card-luxury space-y-6"
+          data-testid="analysis-form"
+        >
           <div>
             <label className="block text-sm font-medium mb-2">
               {t('analysis.productName')}
             </label>
+
             <input
               type="text"
               className="input-luxury w-full"
               placeholder="iPhone 15 Pro Max"
               value={formData.product_name}
-              onChange={(e) => setFormData({ ...formData, product_name: e.target.value })}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  product_name: e.target.value
+                })
+              }
               data-testid="product-name-input"
             />
           </div>
@@ -88,16 +114,26 @@ const Analysis = () => {
             <label className="block text-sm font-medium mb-2">
               {t('analysis.productLink')}
             </label>
+
             <div className="relative">
               <input
                 type="url"
                 className="input-luxury w-full ps-12"
                 placeholder="https://example.com/product"
                 value={formData.product_link}
-                onChange={(e) => setFormData({ ...formData, product_link: e.target.value })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    product_link: e.target.value
+                  })
+                }
                 data-testid="product-link-input"
               />
-              <Link2 size={20} className="absolute start-4 top-1/2 -translate-y-1/2 text-[#71717A]" />
+
+              <Link2
+                size={20}
+                className="absolute start-4 top-1/2 -translate-y-1/2 text-[#71717A]"
+              />
             </div>
           </div>
 
@@ -109,12 +145,18 @@ const Analysis = () => {
           >
             {loading ? (
               <>
-                <Sparkles size={24} className="inline me-2 animate-spin" />
+                <Sparkles
+                  size={24}
+                  className="inline me-2 animate-spin"
+                />
                 {t('analysis.analyzing')}
               </>
             ) : (
               <>
-                <Sparkles size={24} className="inline me-2" />
+                <Sparkles
+                  size={24}
+                  className="inline me-2"
+                />
                 {t('analysis.analyze')}
               </>
             )}
@@ -127,7 +169,7 @@ const Analysis = () => {
             className="text-[#A1A1AA] hover:text-white transition-colors"
             data-testid="back-to-dashboard-btn"
           >
-            \u2190 Back to Dashboard
+            ← Back to Dashboard
           </button>
         </div>
       </main>

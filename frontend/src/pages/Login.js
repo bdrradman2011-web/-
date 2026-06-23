@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 const Login = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { login, isConfigured } = useAuth();
+  const { login, user, isConfigured } = useAuth();
   const { language, changeLanguage } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
